@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Product Consultation{% endblock %}
+{% block content %}
+<h3 class="page-title">Product consultation</h3>
+<p class="text-muted">Describe what you need. Your answers are saved and used to calculate the ranking.</p>
+<form method="post" class="card p-4">
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label" for="category_id">Equipment category</label>
+      <select class="form-select" id="category_id" name="category_id" required>
+        {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if f.get('category_id')==c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label" for="budget">Total budget (₹)</label>
+      <input class="form-control" type="number" min="1" step="any" id="budget" name="budget" required value="{{ f.get('budget','') }}"></div>
+    <div class="col-md-3"><label class="form-label" for="quantity">Required quantity</label>
+      <input class="form-control" type="number" min="1" id="quantity" name="quantity" required value="{{ f.get('quantity', 1) }}"></div>
+    <div class="col-md-6"><label class="form-label" for="preferred_brand">Preferred brand (optional)</label>
+      <input class="form-control" id="preferred_brand" name="preferred_brand" list="brandList" value="{{ f.get('preferred_brand','') }}">
+      <datalist id="brandList">{% for b in brands %}<option value="{{ b }}">{% endfor %}</datalist></div>
+    <div class="col-md-6"><label class="form-label" for="required_specs">Required specifications (optional)</label>
+      <textarea class="form-control" id="required_specs" name="required_specs" rows="2" placeholder="Example: 16GB RAM, SSD, WiFi, duplex">{{ f.get('required_specs','') }}</textarea></div>
+  </div>
+  <hr class="my-4">
+  <h6>How important is each factor? (1 = not important, 9 = extremely important)</h6>
+  <p class="small text-muted">These ratings are converted into criteria weights with AHP.</p>
+  {% set defaults = [5, 7, 6, 4, 5] %}
+  <div class="row g-3">
+    {% for col in cols %}
+    <div class="col-md-6"><label class="form-label" for="w_{{ col }}">{{ labels[loop.index0] }}: <strong id="w_{{ col }}_out">{{ f.get('w_' ~ col, defaults[loop.index0]) }}</strong></label>
+      <input type="range" class="form-range" min="1" max="9" id="w_{{ col }}" name="w_{{ col }}" value="{{ f.get('w_' ~ col, defaults[loop.index0]) }}"></div>
+    {% endfor %}
+  </div>
+  <div class="mt-3"><button class="btn btn-primary btn-lg">Get recommendations</button></div>
+</form>
+{% endblock %}

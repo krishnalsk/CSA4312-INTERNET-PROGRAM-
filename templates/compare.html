@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import img %}
+{% block title %}Product Comparison{% endblock %}
+{% block content %}
+<h3 class="page-title">Product comparison</h3>
+<div class="card p-3 mb-3 border-start border-4" style="border-color:#50B887 !important">
+  <strong>Best matching product: {{ best.name }}</strong>
+  <span class="text-muted small">{{ score_label }}: {{ scores[best.id]|pct }}</span>
+</div>
+<div class="card p-3 mb-3"><div class="table-responsive">
+<table class="table compare-table align-middle mb-0">
+  <thead><tr><th></th>{% for p in items %}<th class="{{ 'best-col' if p.id==best.id }}" style="width:auto">
+    <img src="{{ img(p) }}" alt="{{ p.name }}" class="img-fluid rounded-3 mb-2" style="max-height:110px"><br>
+    <a href="{{ url_for('product_detail', pid=p.id) }}">{{ p.name }}</a>{% if p.id==best.id %} <span class="badge bg-success">Best match</span>{% endif %}</th>{% endfor %}</tr></thead>
+  <tbody>
+    <tr><th>Category</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}">{{ p.category_name }}</td>{% endfor %}</tr>
+    <tr><th>Brand</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}">{{ p.brand }}</td>{% endfor %}</tr>
+    <tr><th>Price</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}"><span class="price">{{ p.price|inr }}</span></td>{% endfor %}</tr>
+    <tr><th>Warranty</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}">{{ p.warranty_months }} months</td>{% endfor %}</tr>
+    <tr><th>Specifications</th>{% for p in items %}<td class="small {{ 'best-col' if p.id==best.id }}">{{ p.specs }}</td>{% endfor %}</tr>
+    <tr><th>Performance</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}">{{ p.performance }} / 10</td>{% endfor %}</tr>
+    <tr><th>Reliability</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}">{{ p.reliability }} / 10</td>{% endfor %}</tr>
+    <tr><th>Energy efficiency</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}">{{ p.energy_efficiency }} / 10</td>{% endfor %}</tr>
+    <tr><th>{{ score_label }}</th>{% for p in items %}<td class="{{ 'best-col' if p.id==best.id }}"><strong>{{ scores[p.id]|pct }}</strong>
+      <div class="score-bar mt-1"><span style="width:{{ scores[p.id]*100 }}%"></span></div></td>{% endfor %}</tr>
+  </tbody>
+</table></div></div>
+<div class="d-flex flex-wrap gap-2">
+  <form method="post" action="{{ url_for('compare_save') }}">
+    {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+    {% if req_id %}<input type="hidden" name="req" value="{{ req_id }}">{% endif %}
+    <button class="btn btn-primary">Save comparison</button></form>
+  <a class="btn btn-success" href="{{ url_for('compare_pdf', ids=ids, req=req_id) }}">Download PDF report</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('products') }}">Back to catalog</a>
+</div>
+{% endblock %}

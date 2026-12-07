@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, compare_bar %}
+{% block title %}Product Catalog{% endblock %}
+{% block content %}
+<h3 class="page-title">Product catalog</h3>
+<form class="card p-3 mb-3" method="get">
+  <div class="row g-2">
+    <div class="col-md-4"><input class="form-control" name="q" value="{{ f.get('q','') }}" placeholder="Search name, brand or specification"></div>
+    <div class="col-md-4"><select class="form-select" name="category"><option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if f.get('category')==c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><select class="form-select" name="brand"><option value="">All brands</option>
+      {% for b in brands %}<option {{ 'selected' if f.get('brand')==b }}>{{ b }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-md-3"><input class="form-control" type="number" min="0" name="min_price" value="{{ f.get('min_price','') }}" placeholder="Min price"></div>
+    <div class="col-6 col-md-3"><input class="form-control" type="number" min="0" name="max_price" value="{{ f.get('max_price','') }}" placeholder="Max price"></div>
+    <div class="col-md-3"><select class="form-select" name="sort">
+      {% for k,v in [('name','Name A-Z'),('price_asc','Price low to high'),('price_desc','Price high to low'),('performance','Best performance')] %}
+      <option value="{{ k }}" {{ 'selected' if f.get('sort','name')==k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-fill">Apply filters</button><a class="btn btn-outline-primary" href="{{ url_for('products') }}">Reset</a></div>
+  </div>
+</form>
+<p class="text-muted">{{ products|length }} product(s) found</p>
+<div class="row g-3 mb-4">
+  {% for p in products %}{{ card(p) }}
+  {% else %}<div class="col-12"><div class="card p-4 text-center">No products match these filters. Try removing a filter.</div></div>{% endfor %}
+</div>
+{{ compare_bar() }}
+{% endblock %}

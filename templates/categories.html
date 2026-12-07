@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Equipment Categories{% endblock %}
+{% block content %}
+<h3 class="page-title">Equipment categories</h3>
+<p class="text-muted">Choose a category to browse products, or start a consultation for ranked recommendations.</p>
+<div class="row g-3">
+  {% for c in categories %}
+  <div class="col-sm-6 col-xl-3"><div class="card h-100 p-3">
+    <div class="fs-1">{{ c.icon }}</div>
+    <h6 class="fw-bold mt-2">{{ c.name }}</h6>
+    <p class="small text-muted flex-grow-1">{{ c.description }}</p>
+    <div class="small mb-2">{{ c.total }} products</div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('products', category=c.id) }}">Browse</a>
+      <a class="btn btn-sm btn-primary" href="{{ url_for('consult', category_id=c.id) }}">Get recommendations</a>
+    </div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

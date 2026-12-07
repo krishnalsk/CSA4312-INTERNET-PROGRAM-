@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, compare_bar %}
+{% block content %}
+<section class="hero mb-4">
+  <h1>Pick the right office equipment for your budget and your team</h1>
+  <p class="mb-4">Tell us what you need, how many units and what matters most. We rank real products from our catalog using AHP, TOPSIS and cosine similarity, and explain every recommendation.</p>
+  <a href="{{ url_for('consult') }}" class="btn btn-primary btn-lg me-2">Get recommendations</a>
+  <a href="{{ url_for('products') }}" class="btn btn-outline-primary btn-lg">Browse catalog</a>
+</section>
+
+<h5 class="mb-3">Equipment categories</h5>
+<div class="row g-3 mb-4">
+  {% for c in categories %}
+  <div class="col-6 col-md-3"><a class="card cat-tile" href="{{ url_for('products', category=c.id) }}">
+    <div class="icon">{{ c.icon }}</div><div class="fw-semibold mt-1">{{ c.name }}</div></a></div>
+  {% endfor %}
+</div>
+
+<h5 class="mb-3">Top performing equipment</h5>
+<div class="row g-3 mb-4">{% for p in featured %}{{ card(p, compare=False) }}{% endfor %}</div>
+
+<h5 class="mb-3">How the recommendation works</h5>
+<div class="row g-3">
+  <div class="col-md-4"><div class="card h-100 p-3"><h6>1. AHP sets the weights</h6><p class="small mb-0">Your 1 to 9 ratings for price, performance, reliability, energy efficiency and warranty become criteria weights.</p></div></div>
+  <div class="col-md-4"><div class="card h-100 p-3"><h6>2. TOPSIS ranks products</h6><p class="small mb-0">Products within your budget are scored by how close they are to the ideal product on those weighted criteria.</p></div></div>
+  <div class="col-md-4"><div class="card h-100 p-3"><h6>3. Cosine similarity matches wishes</h6><p class="small mb-0">Your brand and specification text is compared with each product. Hybrid score = 0.7 × TOPSIS + 0.3 × cosine.</p></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block sidebar %}
+{% if session.admin_id %}
+<aside class="app-sidebar">
+  <div class="side-title">Administration</div>
+  <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if request.endpoint=='admin_dashboard' }}">Admin dashboard</a>
+  <a href="{{ url_for('admin_products') }}" class="{{ 'active' if request.endpoint=='admin_products' }}">Manage products</a>
+  <a href="{{ url_for('admin_add_product') }}" class="{{ 'active' if request.endpoint=='admin_add_product' }}">Add product</a>
+  <a href="{{ url_for('admin_logout') }}">Log out</a>
+</aside>
+{% endif %}
+{% endblock %}

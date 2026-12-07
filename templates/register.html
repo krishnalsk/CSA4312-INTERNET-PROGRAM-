@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+<div class="card p-4">
+  <h4 class="page-title">Create your account</h4>
+  <form method="post" class="mt-3">
+    <div class="mb-3"><label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" required value="{{ request.form.get('name','') }}"></div>
+    <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" type="email" id="email" name="email" required value="{{ request.form.get('email','') }}"></div>
+    <div class="mb-3"><label class="form-label" for="password">Password (min 6 characters)</label><input class="form-control" type="password" id="password" name="password" minlength="6" required></div>
+    <div class="mb-3"><label class="form-label" for="confirm">Confirm password</label><input class="form-control" type="password" id="confirm" name="confirm" required></div>
+    <button class="btn btn-primary w-100">Create account</button>
+  </form>
+  <p class="small text-center mt-3 mb-0">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</div></div></div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import card, img %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('products') }}">Catalog</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('products', category=p.category_id) }}">{{ p.category_name }}</a></li><li class="breadcrumb-item active">{{ p.name }}</li></ol></nav>
+<div class="card p-3 mb-4"><div class="row g-4">
+  <div class="col-md-5"><img class="img-fluid rounded-3" src="{{ img(p) }}" alt="{{ p.name }}"></div>
+  <div class="col-md-7">
+    <span class="badge badge-soft">{{ p.category_name }}</span>
+    <h3 class="fw-bold mt-2">{{ p.name }}</h3>
+    <div class="text-muted mb-2">Brand: {{ p.brand }}</div>
+    <div class="price fs-3 mb-3">{{ p.price|inr }}</div>
+    <p>{{ p.description }}</p>
+    <table class="table table-sm">
+      <tr><th>Specifications</th><td>{{ p.specs }}</td></tr>
+      <tr><th>Warranty</th><td>{{ p.warranty_months }} months</td></tr>
+      <tr><th>Performance</th><td>{{ p.performance }} / 10</td></tr>
+      <tr><th>Reliability</th><td>{{ p.reliability }} / 10</td></tr>
+      <tr><th>Energy efficiency</th><td>{{ p.energy_efficiency }} / 10</td></tr>
+    </table>
+    <a class="btn btn-primary" href="{{ url_for('consult', category_id=p.category_id, preferred_brand=p.brand) }}">Get recommendations for {{ p.category_name }}</a>
+  </div></div></div>
+{% if similar %}
+<h5 class="mb-3">Similar products</h5>
+<div class="row g-3">{% for s in similar %}{{ card(s, compare=False) }}{% endfor %}</div>
+{% endif %}
+{% endblock %}
