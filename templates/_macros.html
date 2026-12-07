@@ -1,22 +1,70 @@
 {% macro img(p) -%}{{ url_for('static', filename='images/' ~ (p.image or (p.category_slug ~ '.svg'))) }}{%- endmacro %}
 
-{% macro card(p, compare=True) %}
-<div class="col-sm-6 col-xl-4">
-  <div class="card product-card h-100">
-    <img src="{{ img(p) }}" class="card-img-top" alt="{{ p.name }}">
-    <div class="card-body d-flex flex-column">
-      <span class="badge badge-soft mb-2 align-self-start">{{ p.category_name }}</span>
-      <h6 class="fw-bold mb-1">{{ p.name }}</h6>
-      <div class="text-muted small mb-2">{{ p.brand }}, {{ p.warranty_months }} months warranty</div>
-      <p class="small flex-grow-1">{{ p.specs[:95] }}{% if p.specs|length > 95 %}…{% endif %}</p>
-      <div class="d-flex justify-content-between align-items-center">
-        <span class="price">{{ p.price|inr }}</span>
-        <a href="{{ url_for('product_detail', pid=p.id) }}" class="btn btn-sm btn-outline-primary">View details</a>
+{% macro card(p, compare=True, col_class='col-6 col-md-4 col-lg-3') %}
+{% set disc = p|discount_pct %}
+<div class="{{ col_class }}">
+  <div class="product-card">
+    <div class="product-img-box">
+      {% if disc > 0 %}
+        <span class="discount-badge">{{ disc }}% OFF</span>
+      {% endif %}
+      <form class="wish-toggle-form" action="{{ url_for('wishlist_toggle', pid=p.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="wish-btn {{ 'active' if p.id in wishlist_ids }}" title="Save to Wishlist" aria-label="Save {{ p.name }} to Wishlist">
+          <i class="bi {{ 'bi-heart-fill' if p.id in wishlist_ids else 'bi-heart' }}"></i>
+        </button>
+      </form>
+      <a href="{{ url_for('product_detail', pid=p.id) }}" class="d-flex align-items-center justify-content-center w-100 h-100">
+        <img src="{{ img(p) }}" alt="{{ p.name }}" loading="lazy">
+      </a>
+    </div>
+
+    <div class="product-body">
+      <div class="product-brand">{{ p.brand }} · {{ p.category_name }}</div>
+      <h3 class="product-title">
+        <a href="{{ url_for('product_detail', pid=p.id) }}">{{ p.name }}</a>
+      </h3>
+
+      <div class="rating-row">
+        <span class="rating-pill">{{ "%.1f"|format(p.rating|float) }} <i class="bi bi-star-fill" style="font-size:0.65rem"></i></span>
+        <span class="text-muted">({{ p.review_count }} reviews)</span>
       </div>
+
+      <p class="product-specs">{{ p.specs }}</p>
+
+      <div class="price-row">
+        <span class="price-now">{{ p.price|inr }}</span>
+        {% if p.mrp and p.mrp|float > p.price|float %}
+          <span class="price-mrp">{{ p.mrp|inr }}</span>
+        {% endif %}
+      </div>
+
+      <div class="stock-text {{ 'text-success' if p.stock|int > 5 else ('text-warning' if p.stock|int > 0 else 'text-danger') }}">
+        {% if p.stock|int > 5 %}
+          <i class="bi bi-check-circle-fill me-1"></i>In Stock
+        {% elif p.stock|int > 0 %}
+          <i class="bi bi-exclamation-circle-fill me-1"></i>Only {{ p.stock }} left
+        {% else %}
+          Out of Stock
+        {% endif %}
+      </div>
+
+      <div class="d-flex gap-2 mt-auto">
+        <form action="{{ url_for('cart_add') }}" method="post" class="flex-grow-1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="product_id" value="{{ p.id }}">
+          <input type="hidden" name="quantity" value="1">
+          <button type="submit" class="btn btn-primary btn-sm w-100" {{ 'disabled' if p.stock|int <= 0 }}>
+            <i class="bi bi-cart-plus me-1"></i>Add to Cart
+          </button>
+        </form>
+        <a href="{{ url_for('product_detail', pid=p.id) }}" class="btn btn-outline-secondary btn-sm" title="View Details">Details</a>
+      </div>
+
       {% if compare %}
-      <div class="form-check mt-2">
+      <div class="form-check mt-2 pt-2 border-top">
         <input class="form-check-input compare-check" type="checkbox" name="ids" value="{{ p.id }}" form="compareForm" id="cmp{{ p.id }}">
-        <label class="form-check-label small" for="cmp{{ p.id }}">Add to comparison</label>
+        <label class="form-check-label small text-muted" for="cmp{{ p.id }}">Compare</label>
       </div>
       {% endif %}
     </div>
@@ -29,9 +77,11 @@
   {% if req_id %}<input type="hidden" name="req" value="{{ req_id }}">{% endif %}
 </form>
 <div class="compare-bar" id="compareBar">
-  <div class="card"><div class="card-body d-flex justify-content-between align-items-center py-2">
-    <span><strong id="compareCount">0</strong> of 3 products selected</span>
-    <button type="submit" form="compareForm" id="compareButton" class="btn btn-success" disabled>Compare selected</button>
-  </div></div>
+  <div class="surface-card p-3 d-flex justify-content-between align-items-center shadow">
+    <span class="small"><strong id="compareCount">0</strong> of 3 products selected for side-by-side comparison</span>
+    <button type="submit" form="compareForm" id="compareButton" class="btn btn-success btn-sm" disabled>
+      <i class="bi bi-columns-gap me-1"></i>Compare Selected
+    </button>
+  </div>
 </div>
 {% endmacro %}

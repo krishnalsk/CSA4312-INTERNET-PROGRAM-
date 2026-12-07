@@ -1,4 +1,4 @@
-"""MySQL connection helpers, table creation and sample data.
+"""MySQL connection helpers, table creation, migrations and demonstration catalog data.
 
 Change the settings below (or set environment variables) to match your MySQL server.
 """
@@ -49,6 +49,9 @@ TABLES = [
         name VARCHAR(100) NOT NULL,
         email VARCHAR(120) NOT NULL UNIQUE,
         password_hash VARCHAR(255) NOT NULL,
+        phone VARCHAR(20) DEFAULT '',
+        address TEXT,
+        pincode VARCHAR(10) DEFAULT '',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB""",
     """CREATE TABLE IF NOT EXISTS admins (
@@ -69,6 +72,12 @@ TABLES = [
         name VARCHAR(150) NOT NULL,
         brand VARCHAR(60) NOT NULL,
         price DECIMAL(10,2) NOT NULL,
+        mrp DECIMAL(10,2) DEFAULT NULL,
+        stock INT NOT NULL DEFAULT 15,
+        rating DECIMAL(3,2) NOT NULL DEFAULT 4.30,
+        review_count INT NOT NULL DEFAULT 18,
+        is_bestseller TINYINT(1) NOT NULL DEFAULT 0,
+        is_trending TINYINT(1) NOT NULL DEFAULT 0,
         specs TEXT NOT NULL,
         description TEXT,
         performance TINYINT NOT NULL,
@@ -121,6 +130,60 @@ TABLES = [
         FOREIGN KEY (product2_id) REFERENCES products(id) ON DELETE CASCADE,
         FOREIGN KEY (product3_id) REFERENCES products(id) ON DELETE CASCADE
     ) ENGINE=InnoDB""",
+    """CREATE TABLE IF NOT EXISTS cart_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        product_id INT NOT NULL,
+        quantity INT NOT NULL DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_cart_user_product (user_id, product_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB""",
+    """CREATE TABLE IF NOT EXISTS wishlist_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        product_id INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_wish_user_product (user_id, product_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB""",
+    """CREATE TABLE IF NOT EXISTS orders (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        order_number VARCHAR(30) NOT NULL UNIQUE,
+        total_amount DECIMAL(12,2) NOT NULL,
+        status VARCHAR(30) NOT NULL DEFAULT 'Confirmed',
+        shipping_name VARCHAR(100) NOT NULL,
+        shipping_phone VARCHAR(20) NOT NULL,
+        shipping_address TEXT NOT NULL,
+        shipping_pincode VARCHAR(10) NOT NULL,
+        payment_method VARCHAR(40) NOT NULL DEFAULT 'Cash on Delivery',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB""",
+    """CREATE TABLE IF NOT EXISTS order_items (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        order_id INT NOT NULL,
+        product_id INT NOT NULL,
+        product_name VARCHAR(150) NOT NULL,
+        unit_price DECIMAL(10,2) NOT NULL,
+        quantity INT NOT NULL,
+        FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB""",
+    """CREATE TABLE IF NOT EXISTS reviews (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        product_id INT NOT NULL,
+        user_id INT NULL,
+        reviewer_name VARCHAR(100) NOT NULL,
+        rating TINYINT NOT NULL,
+        comment TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB""",
 ]
 
 CATEGORIES = [
@@ -132,10 +195,11 @@ CATEGORIES = [
     ("Scanners", "scanners", "📠", "Flatbed and document scanners"),
     ("Keyboards and Mouse", "keyboards", "⌨️", "Keyboard and mouse sets and combos"),
     ("Networking Equipment", "networking", "🌐", "Routers, switches and access points"),
+    ("Office Furniture", "furniture", "🪑", "Ergonomic office chairs and modular workstations"),
 ]
 
 # category, name, brand, price(INR), specs, performance, reliability, energy, warranty(months), description
-# performance / reliability / energy_efficiency are expert ratings from 1 (low) to 10 (high)
+# Demonstration catalog data for academic/e-commerce prototype
 PRODUCTS = [
     ("Laptops", "Dell Inspiron 15 3520", "Dell", 42990, "Intel Core i5 12th Gen, 8GB RAM, 512GB SSD, 15.6 inch FHD, Windows 11", 6, 7, 6, 12, "Reliable everyday laptop for office work."),
     ("Laptops", "HP Pavilion 14", "HP", 58990, "Intel Core i5 13th Gen, 16GB RAM, 512GB SSD, 14 inch FHD, Windows 11", 7, 7, 7, 12, "Slim laptop with 16GB RAM for multitasking."),
@@ -194,6 +258,9 @@ PRODUCTS = [
     ("Networking Equipment", "TP-Link TL-SG1016D", "TP-Link", 5499, "16 port gigabit unmanaged switch, metal case, desktop or rackmount, energy efficient", 7, 8, 9, 36, "Cost-effective 16 port gigabit switch for growing teams."),
     ("Networking Equipment", "Cisco Catalyst 1200-24T", "Cisco", 24999, "24 port gigabit smart managed switch, rack mountable, VLAN QoS", 9, 10, 8, 60, "Enterprise 24 port managed switch with VLAN and QoS support."),
     ("Networking Equipment", "ASUS RT-AX55", "ASUS", 6999, "Dual band WiFi 6 router, AX1800, 4 gigabit LAN ports, WPA3, AiMesh", 8, 8, 7, 36, "Fast WiFi 6 office router with WPA3 security."),
+    ("Office Furniture", "Featherlite Astro Mesh Chair", "Featherlite", 12490, "Ergonomic high-back mesh office chair, lumbar support, adjustable armrests, 3 year warranty", 8, 9, 9, 36, "Breathable ergonomic mesh chair designed for 8+ hour office shifts."),
+    ("Office Furniture", "Green Soul Jupiter Superb", "Green Soul", 9990, "High-back ergonomic office chair, 2D armrests, tilt lock, heavy-duty metal base", 7, 8, 9, 36, "Popular ergonomic office chair with adjustable lumbar support."),
+    ("Office Furniture", "Godrej Interio Motion Desk", "Godrej", 28990, "Height-adjustable electric standing office desk, 120x60 cm engineered wood top, steel frame", 9, 9, 8, 36, "Sit-stand workstation desk for modern corporate offices."),
 ]
 
 
@@ -216,6 +283,10 @@ def product_image(category, name):
         if any(k in low for k in ("4k", "u2723qe", "proart")):
             return "monitor_4k.jpg"
         return "monitor_office.jpg"
+    if category == "Office Furniture":
+        if "desk" in low:
+            return "furniture_desk.jpg"
+        return "furniture_chair.jpg"
     return {
         "Projectors": "projector_office.jpg",
         "Scanners": "scanner_doc.jpg",
@@ -224,8 +295,34 @@ def product_image(category, name):
     }.get(category, "laptop_business.jpg")
 
 
+def _demo_metrics(idx, price, perf, rel):
+    """Deterministic demonstration MRP, stock, rating, and flags for seeded products."""
+    discount_pct = [12, 15, 10, 18, 8, 0, 14, 20][idx % 8]
+    mrp = round(price / (1 - discount_pct / 100) / 10) * 10 if discount_pct else None
+    stock = [18, 12, 24, 9, 30, 6, 15, 22][idx % 8]
+    rating = round(min(4.9, 3.8 + (perf + rel) * 0.055), 2)
+    review_count = 14 + (idx * 7) % 140
+    is_bestseller = 1 if (perf >= 8 and rel >= 8) or idx % 6 == 0 else 0
+    is_trending = 1 if idx % 5 == 1 or perf >= 9 else 0
+    return mrp, stock, rating, review_count, is_bestseller, is_trending
+
+
+def _ensure_column(cur, table, column, definition):
+    cur.execute(
+        """SELECT COUNT(*) FROM information_schema.COLUMNS
+           WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND COLUMN_NAME=%s""",
+        (DB_NAME, table, column),
+    )
+    if cur.fetchone()[0] == 0:
+        try:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+        except mysql.connector.errors.ProgrammingError as err:
+            if err.errno != 1060:
+                raise
+
+
 def init_db():
-    """Create the database, tables and sample data (safe to run many times)."""
+    """Create the database, tables, migrations and sample data (safe to run many times)."""
     conn = mysql.connector.connect(**DB_CONFIG)
     cur = conn.cursor()
     cur.execute(f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}` CHARACTER SET utf8mb4")
@@ -238,32 +335,71 @@ def init_db():
     for sql in TABLES:
         cur.execute(sql)
 
-    cur.execute("SELECT COUNT(*) FROM categories")
-    if cur.fetchone()[0] == 0:
+    # Non-breaking column migrations for existing databases
+    _ensure_column(cur, "users", "phone", "VARCHAR(20) DEFAULT ''")
+    _ensure_column(cur, "users", "address", "TEXT")
+    _ensure_column(cur, "users", "pincode", "VARCHAR(10) DEFAULT ''")
+    _ensure_column(cur, "products", "mrp", "DECIMAL(10,2) DEFAULT NULL")
+    _ensure_column(cur, "products", "stock", "INT NOT NULL DEFAULT 15")
+    _ensure_column(cur, "products", "rating", "DECIMAL(3,2) NOT NULL DEFAULT 4.30")
+    _ensure_column(cur, "products", "review_count", "INT NOT NULL DEFAULT 18")
+    _ensure_column(cur, "products", "is_bestseller", "TINYINT(1) NOT NULL DEFAULT 0")
+    _ensure_column(cur, "products", "is_trending", "TINYINT(1) NOT NULL DEFAULT 0")
+
+    # Seed categories (insert any missing categories)
+    cur.execute("SELECT name FROM categories")
+    existing_cats = {r[0] for r in cur.fetchall()}
+    missing_cats = [c for c in CATEGORIES if c[0] not in existing_cats]
+    if missing_cats:
         cur.executemany(
-            "INSERT INTO categories (name, slug, icon, description) VALUES (%s,%s,%s,%s)", CATEGORIES)
+            "INSERT INTO categories (name, slug, icon, description) VALUES (%s,%s,%s,%s)",
+            missing_cats,
+        )
 
     cur.execute("SELECT COUNT(*) FROM admins")
     if cur.fetchone()[0] == 0:
-        cur.execute("INSERT INTO admins (username, password_hash) VALUES (%s,%s)",
-                    ("admin", generate_password_hash("admin123")))
+        cur.execute(
+            "INSERT INTO admins (username, password_hash) VALUES (%s,%s)",
+            ("admin", generate_password_hash("admin123")),
+        )
 
-    cur.execute("SELECT name, image FROM products")
-    existing = dict(cur.fetchall())
+    cur.execute("SELECT name, image, mrp FROM products")
+    existing = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
     cur.execute("SELECT name, id FROM categories")
     cat_ids = dict(cur.fetchall())
-    rows = [(cat_ids[p[0]], p[1], p[2], p[3], p[4], p[9], p[5], p[6], p[7], p[8], product_image(p[0], p[1]))
-            for p in PRODUCTS if p[1] not in existing]
+
+    rows = []
+    for idx, p in enumerate(PRODUCTS):
+        if p[1] not in existing:
+            mrp, stock, rating, rev_cnt, best, trend = _demo_metrics(idx, p[3], p[5], p[6])
+            rows.append((
+                cat_ids[p[0]], p[1], p[2], p[3], mrp, stock, rating, rev_cnt,
+                best, trend, p[4], p[9], p[5], p[6], p[7], p[8], product_image(p[0], p[1]),
+            ))
     if rows:
         cur.executemany(
-            """INSERT INTO products (category_id, name, brand, price, specs, description,
+            """INSERT INTO products (category_id, name, brand, price, mrp, stock, rating,
+               review_count, is_bestseller, is_trending, specs, description,
                performance, reliability, energy_efficiency, warranty_months, image)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", rows)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            rows,
+        )
 
-    updates = [(product_image(p[0], p[1]), p[1])
-               for p in PRODUCTS if p[1] in existing and (not existing[p[1]] or existing[p[1]].endswith(".svg"))]
-    if updates:
-        cur.executemany("UPDATE products SET image=%s WHERE name=%s", updates)
+    # Backfill demo metrics & images on existing rows that don't have mrp set yet
+    for idx, p in enumerate(PRODUCTS):
+        if p[1] in existing:
+            img, mrp_val = existing[p[1]]
+            if not img or img.endswith(".svg"):
+                cur.execute("UPDATE products SET image=%s WHERE name=%s", (product_image(p[0], p[1]), p[1]))
+            if mrp_val is None:
+                mrp, stock, rating, rev_cnt, best, trend = _demo_metrics(idx, p[3], p[5], p[6])
+                if mrp is not None:
+                    cur.execute(
+                        """UPDATE products SET mrp=%s, stock=%s, rating=%s, review_count=%s,
+                           is_bestseller=%s, is_trending=%s WHERE name=%s""",
+                        (mrp, stock, rating, rev_cnt, best, trend, p[1]),
+                    )
+
     conn.commit()
     cur.close()
     conn.close()

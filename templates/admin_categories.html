@@ -1,0 +1,59 @@
+{% extends "admin_base.html" %}
+{% block title %}Manage Categories — Admin{% endblock %}
+{% block content %}
+<h1 class="h4 fw-bold mb-3">Manage Categories</h1>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="surface-card p-4">
+      <h6 class="fw-bold mb-3">Add New Category</h6>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold" for="cName">Name</label>
+          <input id="cName" name="name" class="form-control form-control-sm" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold" for="cSlug">Slug</label>
+          <input id="cSlug" name="slug" class="form-control form-control-sm" placeholder="e.g. UPS-power" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold" for="cIcon">Icon (emoji)</label>
+          <input id="cIcon" name="icon" class="form-control form-control-sm" value="📦">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="cDesc">Description</label>
+          <input id="cDesc" name="description" class="form-control form-control-sm">
+        </div>
+        <button class="btn btn-primary btn-sm w-100">Add Category</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="surface-card p-3">
+      <table class="table table-sm align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Icon</th><th>Name</th><th>Slug</th><th>Products</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for c in categories %}
+          <tr>
+            <td>{{ c.icon }}</td>
+            <td class="fw-semibold">{{ c.name }}</td>
+            <td class="small text-muted">{{ c.slug }}</td>
+            <td>{{ c.total }}</td>
+            <td>
+              <form action="{{ url_for('admin_delete_category', cid=c.id) }}" method="post" data-confirm="Delete category {{ c.name }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger" {{ 'disabled' if c.total > 0 }}>Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

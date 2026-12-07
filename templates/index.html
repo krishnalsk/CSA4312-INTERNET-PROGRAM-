@@ -1,28 +1,160 @@
 {% extends "base.html" %}
 {% from "_macros.html" import card, compare_bar %}
+{% block title %}OfficeKart Pro — Intelligent Office Equipment Store{% endblock %}
+
 {% block content %}
-<section class="hero mb-4">
-  <h1>Pick the right office equipment for your budget and your team</h1>
-  <p class="mb-4">Tell us what you need, how many units and what matters most. We rank real products from our catalog using AHP, TOPSIS and cosine similarity, and explain every recommendation.</p>
-  <a href="{{ url_for('consult') }}" class="btn btn-primary btn-lg me-2">Get recommendations</a>
-  <a href="{{ url_for('products') }}" class="btn btn-outline-primary btn-lg">Browse catalog</a>
+<!-- 1. Hero Banner -->
+<section class="hero-banner mb-4">
+  <div class="row g-0 align-items-center">
+    <div class="col-lg-6 p-4 p-lg-5">
+      <span class="badge bg-primary-subtle text-primary mb-2">AHP + TOPSIS + TF-IDF Powered Store</span>
+      <h1 class="fw-bold mb-3" style="color:var(--navy)">Enterprise Office Equipment, Selected Intelligently</h1>
+      <p class="text-muted mb-4">Shop laptops, workstations, printers, 4K monitors, ergonomic furniture, and networking gear — or let our multi-criteria engine match the ideal hardware to your exact budget and specs.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('products') }}" class="btn btn-primary px-4"><i class="bi bi-bag me-1"></i>Shop All Equipment</a>
+        <a href="{{ url_for('consult') }}" class="btn btn-outline-primary px-4"><i class="bi bi-stars me-1"></i>Get Smart Recommendations</a>
+      </div>
+    </div>
+    <div class="col-lg-6 hero-img-wrap">
+      <img src="{{ url_for('static', filename='images/hero_office.jpg') }}" alt="Modern corporate office equipment setup">
+    </div>
+  </div>
 </section>
 
-<h5 class="mb-3">Equipment categories</h5>
-<div class="row g-3 mb-4">
-  {% for c in categories %}
-  <div class="col-6 col-md-3"><a class="card cat-tile" href="{{ url_for('products', category=c.id) }}">
-    <div class="icon">{{ c.icon }}</div><div class="fw-semibold mt-1">{{ c.name }}</div></a></div>
-  {% endfor %}
-</div>
+<!-- 2. Shop by Category -->
+<section class="mb-5">
+  <div class="section-header">
+    <h2 class="section-title">Shop by Category</h2>
+    <a href="{{ url_for('categories') }}" class="small fw-semibold">View All Categories <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3 row-cols-2 row-cols-sm-3 row-cols-md-5 row-cols-lg-9">
+    {% for c in categories %}
+    <div class="col">
+      <a href="{{ url_for('products', category=c.id) }}" class="cat-card">
+        <div class="cat-icon">{{ c.icon }}</div>
+        <div class="fw-semibold small">{{ c.name }}</div>
+        <div class="text-muted" style="font-size:0.74rem">{{ c.total }} items</div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
 
-<h5 class="mb-3">Top performing equipment</h5>
-<div class="row g-3 mb-4">{% for p in featured %}{{ card(p, compare=False) }}{% endfor %}</div>
+<!-- 3. Best-Selling Office Products -->
+<section class="mb-5">
+  <div class="section-header">
+    <h2 class="section-title">Best-Selling Office Products</h2>
+    <a href="{{ url_for('products', sort='popularity') }}" class="small fw-semibold">See More <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3">
+    {% for p in bestsellers[:4] %}{{ card(p) }}{% endfor %}
+  </div>
+</section>
 
-<h5 class="mb-3">How the recommendation works</h5>
-<div class="row g-3">
-  <div class="col-md-4"><div class="card h-100 p-3"><h6>1. AHP sets the weights</h6><p class="small mb-0">Your 1 to 9 ratings for price, performance, reliability, energy efficiency and warranty become criteria weights.</p></div></div>
-  <div class="col-md-4"><div class="card h-100 p-3"><h6>2. TOPSIS ranks products</h6><p class="small mb-0">Products within your budget are scored by how close they are to the ideal product on those weighted criteria.</p></div></div>
-  <div class="col-md-4"><div class="card h-100 p-3"><h6>3. Cosine similarity matches wishes</h6><p class="small mb-0">Your brand and specification text is compared with each product. Hybrid score = 0.7 × TOPSIS + 0.3 × cosine.</p></div></div>
-</div>
+<!-- 4. Recommended for You -->
+<section class="mb-5">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Recommended for You</h2>
+      <span class="small text-muted"><i class="bi bi-cpu me-1"></i>{{ rec_source }}</span>
+    </div>
+    <a href="{{ url_for('consult') }}" class="btn btn-sm btn-outline-primary">Customize Criteria (AHP)</a>
+  </div>
+  <div class="row g-3">
+    {% for p in recommended[:4] %}{{ card(p) }}{% endfor %}
+  </div>
+</section>
+
+<!-- 5. Trending Products -->
+<section class="mb-5">
+  <div class="section-header">
+    <h2 class="section-title">Trending in Corporate Procurement</h2>
+    <a href="{{ url_for('products', sort='rating') }}" class="small fw-semibold">Top Rated <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3">
+    {% for p in trending[:4] %}{{ card(p) }}{% endfor %}
+  </div>
+</section>
+
+<!-- 6. Top Brands -->
+<section class="mb-5">
+  <div class="section-header">
+    <h2 class="section-title">Top Authorized Brands</h2>
+    <a href="{{ url_for('products') }}" class="small fw-semibold">Browse All <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% for b in brands %}
+      <a href="{{ url_for('products', brand=b) }}" class="brand-pill">{{ b }}</a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 7. Special Offers and Discounts -->
+<section class="mb-5">
+  <div class="section-header">
+    <h2 class="section-title">Special Offers &amp; Business Deals</h2>
+    <a href="{{ url_for('products', deals='1') }}" class="small fw-semibold">View All Deals <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3">
+    {% for p in deals[:4] %}{{ card(p) }}{% endfor %}
+  </div>
+</section>
+
+<!-- 8. Recently Viewed Products -->
+{% if recently_viewed %}
+<section class="mb-5">
+  <div class="section-header">
+    <h2 class="section-title">Recently Viewed Products</h2>
+    <a href="{{ url_for('products') }}" class="small fw-semibold">Continue Shopping <i class="bi bi-arrow-right"></i></a>
+  </div>
+  <div class="row g-3">
+    {% for p in recently_viewed[:4] %}{{ card(p) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- 9. Why Choose Our Store -->
+<section class="surface-card p-4">
+  <h2 class="section-title mb-3">Why Choose OfficeKart Pro?</h2>
+  <div class="row g-3">
+    <div class="col-md-3">
+      <div class="d-flex gap-3 align-items-start">
+        <i class="bi bi-cpu fs-3 text-primary"></i>
+        <div>
+          <h6 class="fw-bold mb-1">AHP + TOPSIS Engine</h6>
+          <p class="small text-muted mb-0">Scientific multi-criteria ranking tailored to your budget and priority weights.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="d-flex gap-3 align-items-start">
+        <i class="bi bi-truck fs-3 text-primary"></i>
+        <div>
+          <h6 class="fw-bold mb-1">Pan-India Delivery</h6>
+          <p class="small text-muted mb-0">Free shipping across India on business orders above ₹10,000.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="d-flex gap-3 align-items-start">
+        <i class="bi bi-file-earmark-pdf fs-3 text-primary"></i>
+        <div>
+          <h6 class="fw-bold mb-1">Comparison PDF Reports</h6>
+          <p class="small text-muted mb-0">Export side-by-side hardware evaluations for procurement approval.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="d-flex gap-3 align-items-start">
+        <i class="bi bi-shield-check fs-3 text-primary"></i>
+        <div>
+          <h6 class="fw-bold mb-1">Official Warranty</h6>
+          <p class="small text-muted mb-0">12 to 60 months manufacturer warranty coverage on every product.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{ compare_bar() }}
 {% endblock %}

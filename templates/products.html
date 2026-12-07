@@ -1,27 +1,172 @@
 {% extends "base.html" %}
-{% from "_macros.html" import card, compare_bar %}
-{% block title %}Product Catalog{% endblock %}
+{% from "_macros.html" import card, img, compare_bar %}
+{% block title %}Product Catalog — OfficeKart Pro{% endblock %}
+
 {% block content %}
-<h3 class="page-title">Product catalog</h3>
-<form class="card p-3 mb-3" method="get">
-  <div class="row g-2">
-    <div class="col-md-4"><input class="form-control" name="q" value="{{ f.get('q','') }}" placeholder="Search name, brand or specification"></div>
-    <div class="col-md-4"><select class="form-select" name="category"><option value="">All categories</option>
-      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if f.get('category')==c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
-    <div class="col-md-4"><select class="form-select" name="brand"><option value="">All brands</option>
-      {% for b in brands %}<option {{ 'selected' if f.get('brand')==b }}>{{ b }}</option>{% endfor %}</select></div>
-    <div class="col-6 col-md-3"><input class="form-control" type="number" min="0" name="min_price" value="{{ f.get('min_price','') }}" placeholder="Min price"></div>
-    <div class="col-6 col-md-3"><input class="form-control" type="number" min="0" name="max_price" value="{{ f.get('max_price','') }}" placeholder="Max price"></div>
-    <div class="col-md-3"><select class="form-select" name="sort">
-      {% for k,v in [('name','Name A-Z'),('price_asc','Price low to high'),('price_desc','Price high to low'),('performance','Best performance')] %}
-      <option value="{{ k }}" {{ 'selected' if f.get('sort','name')==k }}>{{ v }}</option>{% endfor %}</select></div>
-    <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-fill">Apply filters</button><a class="btn btn-outline-primary" href="{{ url_for('products') }}">Reset</a></div>
+<div class="row g-4">
+  <!-- Filters Sidebar -->
+  <div class="col-lg-3">
+    <div class="surface-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h6 class="fw-bold mb-0"><i class="bi bi-funnel me-1"></i>Filters</h6>
+        <a href="{{ url_for('products') }}" class="small text-danger">Clear All</a>
+      </div>
+      <form method="get" action="{{ url_for('products') }}">
+        <input type="hidden" name="view" value="{{ view_mode }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="fSearch">Keyword</label>
+          <input id="fSearch" type="search" class="form-control form-control-sm" name="q" value="{{ f.get('q','') }}" placeholder="Name, brand, specs...">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="fCat">Category</label>
+          <select id="fCat" class="form-select form-select-sm" name="category">
+            <option value="">All Categories</option>
+            {% for c in categories %}
+              <option value="{{ c.id }}" {{ 'selected' if f.get('category') == c.id|string or f.get('category') == c.slug }}>{{ c.name }} ({{ c.total }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="fBrand">Brand</label>
+          <select id="fBrand" class="form-select form-select-sm" name="brand">
+            <option value="">All Brands</option>
+            {% for b in brands %}
+              <option value="{{ b }}" {{ 'selected' if f.get('brand') == b }}>{{ b }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Price Range (₹)</label>
+          <div class="row g-2">
+            <div class="col-6"><input type="number" class="form-control form-control-sm" name="min_price" placeholder="Min" value="{{ f.get('min_price','') }}"></div>
+            <div class="col-6"><input type="number" class="form-control form-control-sm" name="max_price" placeholder="Max" value="{{ f.get('max_price','') }}"></div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="fRating">Customer Rating</label>
+          <select id="fRating" class="form-select form-select-sm" name="min_rating">
+            <option value="">Any Rating</option>
+            <option value="4.5" {{ 'selected' if f.get('min_rating') == '4.5' }}>4.5★ &amp; above</option>
+            <option value="4.0" {{ 'selected' if f.get('min_rating') == '4.0' }}>4.0★ &amp; above</option>
+            <option value="3.5" {{ 'selected' if f.get('min_rating') == '3.5' }}>3.5★ &amp; above</option>
+          </select>
+        </div>
+
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="deals" value="1" id="fDeals" {{ 'checked' if f.get('deals') == '1' }}>
+          <label class="form-check-label small" for="fDeals">Special Deals Only</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm w-100">Apply Filters</button>
+      </form>
+    </div>
   </div>
-</form>
-<p class="text-muted">{{ products|length }} product(s) found</p>
-<div class="row g-3 mb-4">
-  {% for p in products %}{{ card(p) }}
-  {% else %}<div class="col-12"><div class="card p-4 text-center">No products match these filters. Try removing a filter.</div></div>{% endfor %}
+
+  <!-- Results Column -->
+  <div class="col-lg-9">
+    <div class="surface-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h1 class="h5 fw-bold mb-0">Office Equipment Catalog</h1>
+        <span class="small text-muted">Showing {{ products|length }} of {{ total }} product(s)</span>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <form method="get" action="{{ url_for('products') }}" class="d-flex align-items-center gap-2">
+          {% for k, v in f.items() if k not in ('sort', 'page') %}
+            <input type="hidden" name="{{ k }}" value="{{ v }}">
+          {% endfor %}
+          <label class="small text-muted text-nowrap" for="sortSel">Sort by:</label>
+          <select id="sortSel" name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="popularity" {{ 'selected' if sort == 'popularity' }}>Popularity</option>
+            <option value="rating" {{ 'selected' if sort == 'rating' }}>Customer Rating</option>
+            <option value="price_asc" {{ 'selected' if sort == 'price_asc' }}>Price: Low to High</option>
+            <option value="price_desc" {{ 'selected' if sort == 'price_desc' }}>Price: High to Low</option>
+            <option value="performance" {{ 'selected' if sort == 'performance' }}>Performance</option>
+            <option value="name" {{ 'selected' if sort == 'name' }}>Name (A-Z)</option>
+          </select>
+        </form>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="View toggle">
+          <a href="{{ url_for('products', q=f.get('q',''), category=f.get('category',''), brand=f.get('brand',''), min_price=f.get('min_price',''), max_price=f.get('max_price',''), min_rating=f.get('min_rating',''), deals=f.get('deals',''), sort=sort, view='grid') }}"
+             class="btn {{ 'btn-primary' if view_mode != 'list' else 'btn-outline-secondary' }}" title="Grid view"><i class="bi bi-grid"></i></a>
+          <a href="{{ url_for('products', q=f.get('q',''), category=f.get('category',''), brand=f.get('brand',''), min_price=f.get('min_price',''), max_price=f.get('max_price',''), min_rating=f.get('min_rating',''), deals=f.get('deals',''), sort=sort, view='list') }}"
+             class="btn {{ 'btn-primary' if view_mode == 'list' else 'btn-outline-secondary' }}" title="List view"><i class="bi bi-list-ul"></i></a>
+        </div>
+      </div>
+    </div>
+
+    {% if not products %}
+      <div class="surface-card p-5 text-center">
+        <i class="bi bi-search fs-1 text-muted"></i>
+        <h5 class="mt-3">No matching products found</h5>
+        <p class="text-muted small">Try clearing some filters or searching with broader keywords.</p>
+        <a href="{{ url_for('products') }}" class="btn btn-primary btn-sm">Reset Filters</a>
+      </div>
+    {% elif view_mode == 'list' %}
+      <div class="d-flex flex-column gap-3">
+        {% for p in products %}
+        {% set disc = p|discount_pct %}
+        <div class="product-list-item">
+          <a href="{{ url_for('product_detail', pid=p.id) }}" class="list-img">
+            <img src="{{ img(p) }}" alt="{{ p.name }}" loading="lazy">
+          </a>
+          <div class="flex-grow-1">
+            <div class="product-brand">{{ p.brand }} · {{ p.category_name }}</div>
+            <h5 class="fw-bold mb-1"><a href="{{ url_for('product_detail', pid=p.id) }}" class="text-dark">{{ p.name }}</a></h5>
+            <div class="rating-row">
+              <span class="rating-pill">{{ "%.1f"|format(p.rating|float) }} <i class="bi bi-star-fill" style="font-size:0.65rem"></i></span>
+              <span class="text-muted">({{ p.review_count }} reviews)</span>
+            </div>
+            <p class="small text-muted mb-2">{{ p.specs }}</p>
+            <div class="form-check">
+              <input class="form-check-input compare-check" type="checkbox" name="ids" value="{{ p.id }}" form="compareForm" id="cmp{{ p.id }}">
+              <label class="form-check-label small text-muted" for="cmp{{ p.id }}">Add to compare</label>
+            </div>
+          </div>
+          <div class="text-md-end" style="min-width:190px">
+            <div class="price-now">{{ p.price|inr }}</div>
+            {% if disc > 0 %}
+              <div class="small"><span class="price-mrp">{{ p.mrp|inr }}</span> <span class="text-danger fw-semibold">{{ disc }}% off</span></div>
+            {% endif %}
+            <div class="stock-text {{ 'text-success' if p.stock|int > 0 else 'text-danger' }}">{{ 'In Stock' if p.stock|int > 0 else 'Out of Stock' }}</div>
+            <div class="d-flex flex-column gap-2 mt-2">
+              <form action="{{ url_for('cart_add') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="product_id" value="{{ p.id }}">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Add to Cart</button>
+              </form>
+              <a href="{{ url_for('product_detail', pid=p.id) }}" class="btn btn-outline-secondary btn-sm w-100">View Details</a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="row g-3">
+        {% for p in products %}{{ card(p, col_class='col-6 col-md-4') }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <nav class="mt-4" aria-label="Catalog pagination">
+      <ul class="pagination justify-content-center">
+        {% for pg in range(1, total_pages + 1) %}
+        <li class="page-item {{ 'active' if pg == page }}">
+          <a class="page-link" href="{{ url_for('products', q=f.get('q',''), category=f.get('category',''), brand=f.get('brand',''), min_price=f.get('min_price',''), max_price=f.get('max_price',''), min_rating=f.get('min_rating',''), deals=f.get('deals',''), sort=sort, view=view_mode, page=pg) }}">{{ pg }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+
+    {{ compare_bar() }}
+  </div>
 </div>
-{{ compare_bar() }}
 {% endblock %}

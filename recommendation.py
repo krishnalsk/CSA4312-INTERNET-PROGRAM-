@@ -177,3 +177,27 @@ def quick_scores(products):
     df["price"] = df["price"].astype(float)
     scores = topsis_scores(df, weights)
     return {int(pid): float(s) for pid, s in zip(df["id"], scores)}
+
+
+def explain_product(product, category_products):
+    """Compute balanced TOPSIS score and top criteria strengths for a product among category peers."""
+    if not category_products:
+        return {"score": 0.0, "strengths": []}
+    df = pd.DataFrame(category_products)
+    df["price"] = df["price"].astype(float)
+    weights, _ = ahp_weights(DEFAULT_RATINGS)
+    scores = topsis_scores(df, weights)
+    score_map = {int(pid): float(s) for pid, s in zip(df["id"], scores)}
+
+    strengths = []
+    for idx, (col, label, benefit) in enumerate(CRITERIA):
+        lo, hi = df[col].astype(float).min(), df[col].astype(float).max()
+        s = 1.0 if hi == lo else (float(product[col]) - lo) / (hi - lo)
+        s = s if benefit else 1.0 - s
+        if s >= 0.55:
+            strengths.append((weights[idx] * s, label, round(s * 100)))
+    strengths.sort(reverse=True)
+    return {
+        "score": score_map.get(int(product["id"]), 0.0),
+        "strengths": [{"label": lbl, "pct": pct} for _, lbl, pct in strengths[:3]],
+    }

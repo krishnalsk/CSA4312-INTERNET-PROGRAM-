@@ -1,23 +1,86 @@
 {% extends "admin_base.html" %}
-{% block title %}{{ 'Edit' if editing else 'Add' }} Product{% endblock %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Product — Admin{% endblock %}
 {% block content %}
-<h3 class="page-title">{{ 'Edit product' if editing else 'Add product' }}</h3>
-<form method="post" enctype="multipart/form-data" class="card p-4 mt-3">
-  <div class="row g-3">
-    <div class="col-md-6"><label class="form-label" for="name">Product name</label><input class="form-control" id="name" name="name" required value="{{ p.get('name','') }}"></div>
-    <div class="col-md-3"><label class="form-label" for="brand">Brand</label><input class="form-control" id="brand" name="brand" required value="{{ p.get('brand','') }}"></div>
-    <div class="col-md-3"><label class="form-label" for="category_id">Category</label>
-      <select class="form-select" id="category_id" name="category_id">{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if p.get('category_id')|string==c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
-    <div class="col-md-3"><label class="form-label" for="price">Price (₹)</label><input class="form-control" type="number" step="0.01" min="1" id="price" name="price" required value="{{ p.get('price','') }}"></div>
-    <div class="col-md-3"><label class="form-label" for="warranty_months">Warranty (months)</label><input class="form-control" type="number" min="0" id="warranty_months" name="warranty_months" required value="{{ p.get('warranty_months', 12) }}"></div>
-    <div class="col-md-6"><label class="form-label" for="image">Image (optional, png/jpg/svg/webp)</label><input class="form-control" type="file" id="image" name="image" accept=".png,.jpg,.jpeg,.svg,.webp"></div>
-    <div class="col-12"><label class="form-label" for="specs">Specifications (comma separated)</label><textarea class="form-control" id="specs" name="specs" rows="2" required>{{ p.get('specs','') }}</textarea></div>
-    <div class="col-12"><label class="form-label" for="description">Short description</label><textarea class="form-control" id="description" name="description" rows="2">{{ p.get('description','') or '' }}</textarea></div>
-    {% for key, label in [('performance','Performance'),('reliability','Reliability'),('energy_efficiency','Energy efficiency')] %}
-    <div class="col-md-4"><label class="form-label" for="{{ key }}">{{ label }} rating (1-10)</label><input class="form-control" type="number" min="1" max="10" id="{{ key }}" name="{{ key }}" required value="{{ p.get(key, 6) }}"></div>
-    {% endfor %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="surface-card p-4">
+      <h1 class="h4 fw-bold mb-3">{{ 'Edit Product' if editing else 'Add New Product' }}</h1>
+      <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="name">Product Name</label>
+            <input id="name" name="name" class="form-control" value="{{ p.get('name','') }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="brand">Brand</label>
+            <input id="brand" name="brand" class="form-control" value="{{ p.get('brand','') }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="category_id">Category</label>
+            <select id="category_id" name="category_id" class="form-select" required>
+              {% for c in categories %}
+                <option value="{{ c.id }}" {{ 'selected' if p.get('category_id')|string == c.id|string }}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="price">Selling Price (₹)</label>
+            <input id="price" name="price" type="number" step="0.01" min="1" class="form-control" value="{{ p.get('price','') }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="mrp">MRP (₹, optional)</label>
+            <input id="mrp" name="mrp" type="number" step="0.01" min="1" class="form-control" value="{{ p.get('mrp','') or '' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="stock">Stock Quantity</label>
+            <input id="stock" name="stock" type="number" min="0" class="form-control" value="{{ p.get('stock', 15) }}" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold" for="warranty_months">Warranty (months)</label>
+            <input id="warranty_months" name="warranty_months" type="number" min="0" class="form-control" value="{{ p.get('warranty_months', 12) }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold" for="performance">Performance (1-10)</label>
+            <input id="performance" name="performance" type="number" min="1" max="10" class="form-control" value="{{ p.get('performance', 7) }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold" for="reliability">Reliability (1-10)</label>
+            <input id="reliability" name="reliability" type="number" min="1" max="10" class="form-control" value="{{ p.get('reliability', 7) }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold" for="energy_efficiency">Energy Efficiency (1-10)</label>
+            <input id="energy_efficiency" name="energy_efficiency" type="number" min="1" max="10" class="form-control" value="{{ p.get('energy_efficiency', 7) }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="specs">Technical Specifications</label>
+            <textarea id="specs" name="specs" class="form-control" rows="2" required>{{ p.get('specs','') }}</textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="description">Description</label>
+            <textarea id="description" name="description" class="form-control" rows="2">{{ p.get('description','') }}</textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="image">Product Image (png, jpg, webp, svg · max 5MB)</label>
+            <input id="image" name="image" type="file" class="form-control" accept=".png,.jpg,.jpeg,.webp,.svg">
+          </div>
+          <div class="col-md-6 d-flex align-items-end gap-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="is_bestseller" name="is_bestseller" value="1" {{ 'checked' if p.get('is_bestseller') }}>
+              <label class="form-check-label small" for="is_bestseller">Best Seller</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="is_trending" name="is_trending" value="1" {{ 'checked' if p.get('is_trending') }}>
+              <label class="form-check-label small" for="is_trending">Trending</label>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <button class="btn btn-primary">{{ 'Save Changes' if editing else 'Add Product' }}</button>
+          <a href="{{ url_for('admin_products') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+        </div>
+      </form>
+    </div>
   </div>
-  <div class="mt-4 d-flex gap-2"><button class="btn btn-primary">{{ 'Save changes' if editing else 'Add product' }}</button>
-    <a class="btn btn-outline-primary" href="{{ url_for('admin_products') }}">Cancel</a></div>
-</form>
+</div>
 {% endblock %}

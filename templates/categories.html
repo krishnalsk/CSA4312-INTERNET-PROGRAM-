@@ -1,19 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Equipment Categories{% endblock %}
+{% block title %}Equipment Categories — OfficeKart Pro{% endblock %}
+
 {% block content %}
-<h3 class="page-title">Equipment categories</h3>
-<p class="text-muted">Choose a category to browse products, or start a consultation for ranked recommendations.</p>
+<h1 class="h4 fw-bold mb-1">Equipment Categories</h1>
+<p class="text-muted small mb-4">Browse all office equipment categories or launch a tailored AHP + TOPSIS consultation.</p>
+
 <div class="row g-3">
   {% for c in categories %}
-  <div class="col-sm-6 col-xl-3"><div class="card h-100 p-3">
-    <div class="fs-1">{{ c.icon }}</div>
-    <h6 class="fw-bold mt-2">{{ c.name }}</h6>
-    <p class="small text-muted flex-grow-1">{{ c.description }}</p>
-    <div class="small mb-2">{{ c.total }} products</div>
-    <div class="d-flex gap-2">
-      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('products', category=c.id) }}">Browse</a>
-      <a class="btn btn-sm btn-primary" href="{{ url_for('consult', category_id=c.id) }}">Get recommendations</a>
-    </div></div></div>
+  <div class="col-6 col-md-4 col-lg-3">
+    <div class="surface-card p-4 h-100 d-flex flex-column text-center">
+      <div style="font-size:2.6rem" class="mb-2">{{ c.icon }}</div>
+      <h5 class="fw-bold mb-1">{{ c.name }}</h5>
+      <p class="small text-muted flex-grow-1">{{ c.description }}</p>
+      <div class="small fw-semibold text-primary mb-3">{{ c.total }} product(s)</div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('products', category=c.id) }}" class="btn btn-primary btn-sm flex-grow-1">Browse</a>
+        <a href="{{ url_for('consult', category_id=c.id) }}" class="btn btn-outline-primary btn-sm">Consult</a>
+      </div>
+    </div>
+  </div>
   {% endfor %}
 </div>
 {% endblock %}

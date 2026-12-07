@@ -1,52 +1,88 @@
 {% extends "base.html" %}
 {% from "_macros.html" import img, compare_bar %}
-{% block title %}Recommendation Results{% endblock %}
+{% block title %}Best Match for Your Requirements — OfficeKart Pro{% endblock %}
 {% block content %}
-<h3 class="page-title">Recommendation results</h3>
-<p class="text-muted">{{ req.category_name }} · budget {{ req.budget|inr }} for {{ req.quantity }} unit(s) ({{ per_unit|inr }} per unit)
-  {% if req.preferred_brand %}· brand: {{ req.preferred_brand }}{% endif %}{% if req.required_specs %}· specs: {{ req.required_specs }}{% endif %}</p>
-
-<div class="card p-3 mb-3">
-  <h6>Criteria weights (AHP)</h6>
-  <div class="row g-2">
-    {% for label, w in weights %}<div class="col-6 col-md"><div class="small">{{ label }}</div>
-      <div class="fw-bold">{{ '%.1f'|format(w*100) }}%</div><div class="score-bar"><span style="width:{{ w*100 }}%"></span></div></div>{% endfor %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Best Match for Your Requirements</h1>
+    <p class="text-muted small mb-0">
+      {{ req.category_name }} · Budget {{ req.budget|inr }} for {{ req.quantity }} unit(s) ({{ per_unit|inr }}/unit)
+      {% if req.preferred_brand %} · Brand: {{ req.preferred_brand }}{% endif %}
+      {% if req.required_specs %} · Specs: {{ req.required_specs }}{% endif %}
+    </p>
   </div>
-  <div class="small text-muted mt-2">Consistency ratio {{ '%.3f'|format(cr) }} {{ '(consistent)' if cr < 0.1 else '(ratings are somewhat inconsistent)' }}. Hybrid score = 0.7 × TOPSIS + 0.3 × cosine similarity.</div>
+  <a href="{{ url_for('consult', category_id=req.category_id, quantity=req.quantity) }}" class="btn btn-outline-primary btn-sm">Refine Criteria</a>
+</div>
+
+<div class="surface-card p-3 mb-4">
+  <h6 class="fw-bold mb-2">AHP Criteria Weights</h6>
+  <div class="row g-2">
+    {% for label, w in weights %}
+    <div class="col-6 col-md">
+      <div class="small">{{ label }}</div>
+      <div class="fw-bold">{{ '%.1f'|format(w*100) }}%</div>
+      <div class="score-bar"><span style="width:{{ w*100 }}%"></span></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="small text-muted mt-2">
+    Consistency Ratio: <strong>{{ '%.3f'|format(cr) }}</strong> {{ '(consistent)' if cr < 0.1 else '(somewhat inconsistent)' }} · Hybrid Score = 0.7 × TOPSIS + 0.3 × Cosine Similarity.
+  </div>
 </div>
 
 {% if recs %}
-{% for r in recs %}
-<div class="card p-3 mb-3"><div class="row g-3 align-items-center">
-  <div class="col-auto"><div class="rank-badge {{ 'first' if r.rank_position==1 }}">#{{ r.rank_position }}</div></div>
-  <div class="col-md-2 d-none d-md-block"><img class="img-fluid rounded-3" src="{{ img(r) }}" alt="{{ r.name }}"></div>
-  <div class="col">
-    <div class="d-flex flex-wrap justify-content-between">
-      <div><h6 class="fw-bold mb-0"><a href="{{ url_for('product_detail', pid=r.id) }}">{{ r.name }}</a>
-        {% if r.rank_position==1 %}<span class="badge bg-success ms-1">Best match</span>{% endif %}</h6>
-        <div class="small text-muted">{{ r.brand }}, {{ r.warranty_months }} months warranty</div></div>
-      <div class="text-end"><div class="price">{{ r.price|inr }} <span class="small text-muted">per unit</span></div>
-        <div class="small">{{ (r.price * req.quantity)|inr }} for {{ req.quantity }}</div></div>
+  {% for r in recs %}
+  <div class="surface-card p-3 mb-3">
+    <div class="row g-3 align-items-center">
+      <div class="col-auto"><div class="rank-badge {{ 'first' if r.rank_position==1 }}">#{{ r.rank_position }}</div></div>
+      <div class="col-md-2 d-none d-md-block text-center">
+        <img src="{{ img(r) }}" alt="{{ r.name }}" style="max-height:110px;max-width:100%;object-fit:contain">
+      </div>
+      <div class="col">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div>
+            <h5 class="fw-bold mb-0">
+              <a href="{{ url_for('product_detail', pid=r.id) }}" class="text-dark">{{ r.name }}</a>
+              {% if r.rank_position==1 %}<span class="badge bg-success ms-1">Best Match</span>{% endif %}
+            </h5>
+            <div class="small text-muted">{{ r.brand }} · {{ r.warranty_months }} months warranty</div>
+          </div>
+          <div class="text-md-end">
+            <div class="price-now">{{ r.price|inr }} <span class="small fw-normal text-muted">/ unit</span></div>
+            <div class="small text-muted">{{ (r.price * req.quantity)|inr }} for {{ req.quantity }}</div>
+          </div>
+        </div>
+        <div class="small mt-2">{{ r.specs }}</div>
+        {% if r.matched_specs %}<div class="small mt-1 text-success"><strong>Matched Specs:</strong> {{ r.matched_specs }}</div>{% endif %}
+        <div class="row g-2 mt-2">
+          <div class="col-md-4"><div class="small">Hybrid Score <strong>{{ r.hybrid_score|pct }}</strong></div><div class="score-bar"><span style="width:{{ r.hybrid_score*100 }}%"></span></div></div>
+          <div class="col-md-4"><div class="small">TOPSIS <strong>{{ r.topsis_score|pct }}</strong></div><div class="score-bar"><span style="width:{{ r.topsis_score*100 }}%"></span></div></div>
+          <div class="col-md-4"><div class="small">Cosine Similarity <strong>{{ r.cosine_score|pct }}</strong></div><div class="score-bar"><span style="width:{{ r.cosine_score*100 }}%"></span></div></div>
+        </div>
+        <div class="small mt-2 p-2 bg-light rounded"><strong>Why Recommended:</strong> {{ r.reason }}</div>
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+          <form action="{{ url_for('cart_add') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="product_id" value="{{ r.id }}">
+            <input type="hidden" name="quantity" value="{{ req.quantity }}">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-cart-plus me-1"></i>Add {{ req.quantity }} to Cart</button>
+          </form>
+          <a href="{{ url_for('product_detail', pid=r.id) }}" class="btn btn-outline-secondary btn-sm">View Details</a>
+          <div class="form-check mb-0">
+            <input class="form-check-input compare-check" type="checkbox" name="ids" value="{{ r.id }}" form="compareForm" id="cmp{{ r.id }}">
+            <label class="form-check-label small" for="cmp{{ r.id }}">Compare</label>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="small mt-2">{{ r.specs }}</div>
-    {% if r.matched_specs %}<div class="small mt-1"><strong>Matching specifications:</strong> {{ r.matched_specs }}</div>{% endif %}
-    <div class="row g-2 mt-1">
-      <div class="col-md-4"><div class="small">Recommendation score <strong>{{ r.hybrid_score|pct }}</strong></div><div class="score-bar"><span style="width:{{ r.hybrid_score*100 }}%"></span></div></div>
-      <div class="col-md-4"><div class="small">TOPSIS {{ r.topsis_score|pct }}</div><div class="score-bar"><span style="width:{{ r.topsis_score*100 }}%"></span></div></div>
-      <div class="col-md-4"><div class="small">Cosine similarity {{ r.cosine_score|pct }}</div><div class="score-bar"><span style="width:{{ r.cosine_score*100 }}%"></span></div></div>
-    </div>
-    <div class="small mt-2"><strong>Why recommended:</strong> {{ r.reason }}</div>
-    <div class="form-check mt-2"><input class="form-check-input compare-check" type="checkbox" name="ids" value="{{ r.id }}" form="compareForm" id="cmp{{ r.id }}">
-      <label class="form-check-label small" for="cmp{{ r.id }}">Add to comparison</label></div>
   </div>
-</div></div>
-{% endfor %}
-{{ compare_bar(req.id) }}
+  {% endfor %}
+  {{ compare_bar(req.id) }}
 {% else %}
-<div class="card p-4 text-center">
-  <h5>No products fit this budget</h5>
-  <p class="text-muted">No {{ req.category_name|lower }} product costs {{ per_unit|inr }} or less per unit. Increase the budget or reduce the quantity.</p>
-  <div><a class="btn btn-primary" href="{{ url_for('consult', category_id=req.category_id, quantity=req.quantity) }}">Change requirements</a></div>
-</div>
+  <div class="surface-card p-5 text-center">
+    <h5>No products fit this budget</h5>
+    <p class="text-muted">No {{ req.category_name|lower }} product costs {{ per_unit|inr }} or less per unit.</p>
+    <a class="btn btn-primary" href="{{ url_for('consult', category_id=req.category_id, quantity=req.quantity) }}">Adjust Budget or Quantity</a>
+  </div>
 {% endif %}
 {% endblock %}

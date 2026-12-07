@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import img %}
+{% block title %}Order {{ order.order_number }} — OfficeKart Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h4 fw-bold mb-0">Order {{ order.order_number }}</h1>
+    <span class="small text-muted">Placed on {{ order.created_at }} · Status: <strong class="text-success">{{ order.status }}</strong></span>
+  </div>
+  <a href="{{ url_for('orders') }}" class="btn btn-outline-secondary btn-sm">All Orders</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="surface-card p-4">
+      <h5 class="fw-bold mb-3">Ordered Items</h5>
+      {% for it in items %}
+      <div class="d-flex align-items-center gap-3 py-2 {{ 'border-bottom' if not loop.last }}">
+        <img src="{{ img(it) }}" alt="{{ it.product_name }}" style="width:64px;height:52px;object-fit:contain" class="border rounded p-1 bg-white">
+        <div class="flex-grow-1">
+          <div class="fw-semibold">{{ it.product_name }}</div>
+          <div class="small text-muted">Qty: {{ it.quantity }} × {{ it.unit_price|inr }}</div>
+        </div>
+        <div class="fw-bold">{{ (it.unit_price|float * it.quantity)|inr }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="surface-card p-4">
+      <h5 class="fw-bold mb-3">Shipping &amp; Payment</h5>
+      <p class="small mb-1"><strong>{{ order.shipping_name }}</strong></p>
+      <p class="small text-muted mb-1">{{ order.shipping_address }}</p>
+      <p class="small text-muted mb-2">PIN: {{ order.shipping_pincode }} · Phone: {{ order.shipping_phone }}</p>
+      <p class="small mb-3"><strong>Payment:</strong> {{ order.payment_method }}</p>
+      <hr>
+      <div class="d-flex justify-content-between fw-bold fs-5">
+        <span>Total Paid</span>
+        <span>{{ order.total_amount|inr }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

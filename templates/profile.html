@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My Profile — OfficeKart Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="surface-card p-4">
+      <h1 class="h4 fw-bold mb-1">Profile &amp; Delivery Address</h1>
+      <p class="small text-muted mb-4">Manage your contact details and default shipping address.</p>
+      <form method="post" action="{{ url_for('profile') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="pName">Full Name</label>
+          <input id="pName" name="name" class="form-control" value="{{ user.name }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="pEmail">Email Address</label>
+          <input id="pEmail" class="form-control" value="{{ user.email }}" disabled>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="pPhone">Phone Number</label>
+            <input id="pPhone" name="phone" class="form-control" value="{{ user.phone or '' }}" placeholder="10-digit mobile">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="pPin">Default PIN Code</label>
+            <input id="pPin" name="pincode" class="form-control" maxlength="6" value="{{ user.pincode or '' }}" placeholder="6-digit PIN">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="pAddr">Default Shipping Address</label>
+          <textarea id="pAddr" name="address" class="form-control" rows="3">{{ user.address or '' }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary ms-2">Back to Account</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

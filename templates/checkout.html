@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Checkout — OfficeKart Pro{% endblock %}
+
+{% block content %}
+<h1 class="h4 fw-bold mb-3">Checkout &amp; Delivery</h1>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="surface-card p-4">
+      <h5 class="fw-bold mb-3">Shipping &amp; Payment Details</h5>
+      <form method="post" action="{{ url_for('checkout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="shipName">Recipient / Company Name</label>
+            <input id="shipName" name="shipping_name" class="form-control" value="{{ user.name }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="shipPhone">Contact Phone</label>
+            <input id="shipPhone" name="shipping_phone" class="form-control" value="{{ user.phone or '' }}" placeholder="10-digit mobile number" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold" for="shipAddr">Delivery Address</label>
+            <textarea id="shipAddr" name="shipping_address" class="form-control" rows="2" placeholder="Building, Street, Area, City, State" required>{{ user.address or '' }}</textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="shipPin">PIN Code</label>
+            <input id="shipPin" name="shipping_pincode" class="form-control" maxlength="6" pattern="\d{6}" value="{{ user.pincode or delivery_pincode }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold" for="payMethod">Payment Method</label>
+            <select id="payMethod" name="payment_method" class="form-select">
+              <option value="Cash on Delivery">Cash / Pay on Delivery</option>
+              <option value="UPI / Corporate NetBanking">UPI / Corporate NetBanking (Demo)</option>
+              <option value="Corporate Purchase Order">Corporate Purchase Order (Demo)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">
+          <i class="bi bi-check-circle me-1"></i>Place Order ({{ total|inr }})
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="surface-card p-4">
+      <h5 class="fw-bold mb-3 pb-2 border-bottom">Items in Order</h5>
+      <div class="d-flex flex-column gap-2 mb-3">
+        {% for it in items %}
+        <div class="d-flex justify-content-between small">
+          <span>{{ it.name }} <strong class="text-muted">× {{ cart_map[it.id] }}</strong></span>
+          <span class="fw-semibold">{{ (it.price|float * cart_map[it.id])|inr }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <hr>
+      <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><span>{{ subtotal|inr }}</span></div>
+      <div class="d-flex justify-content-between small mb-2"><span>Shipping</span><span>{{ 'FREE' if shipping == 0 else shipping|inr }}</span></div>
+      <div class="d-flex justify-content-between fw-bold fs-5"><span>Grand Total</span><span>{{ total|inr }}</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

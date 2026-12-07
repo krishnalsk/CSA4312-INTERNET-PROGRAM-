@@ -1,0 +1,27 @@
+{% extends "admin_base.html" %}
+{% block title %}Manage Users — Admin{% endblock %}
+{% block content %}
+<h1 class="h4 fw-bold mb-3">Registered Customers ({{ users|length }})</h1>
+<div class="surface-card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>PIN</th><th>Orders</th><th>Consultations</th><th>Joined</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td class="fw-semibold">{{ u.name }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.pincode or '-' }}</td>
+          <td>{{ u.order_count }}</td>
+          <td>{{ u.consult_count }}</td>
+          <td class="small text-muted">{{ u.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

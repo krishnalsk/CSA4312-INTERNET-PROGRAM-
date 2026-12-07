@@ -1,28 +1,220 @@
 {% extends "base.html" %}
-{% from "_macros.html" import card, img %}
-{% block title %}{{ p.name }}{% endblock %}
+{% from "_macros.html" import img, card %}
+{% block title %}{{ p.name }} — OfficeKart Pro{% endblock %}
+
 {% block content %}
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('products') }}">Catalog</a></li>
-  <li class="breadcrumb-item"><a href="{{ url_for('products', category=p.category_id) }}">{{ p.category_name }}</a></li><li class="breadcrumb-item active">{{ p.name }}</li></ol></nav>
-<div class="card p-3 mb-4"><div class="row g-4">
-  <div class="col-md-5"><img class="img-fluid rounded-3" src="{{ img(p) }}" alt="{{ p.name }}"></div>
-  <div class="col-md-7">
-    <span class="badge badge-soft">{{ p.category_name }}</span>
-    <h3 class="fw-bold mt-2">{{ p.name }}</h3>
-    <div class="text-muted mb-2">Brand: {{ p.brand }}</div>
-    <div class="price fs-3 mb-3">{{ p.price|inr }}</div>
-    <p>{{ p.description }}</p>
-    <table class="table table-sm">
-      <tr><th>Specifications</th><td>{{ p.specs }}</td></tr>
-      <tr><th>Warranty</th><td>{{ p.warranty_months }} months</td></tr>
-      <tr><th>Performance</th><td>{{ p.performance }} / 10</td></tr>
-      <tr><th>Reliability</th><td>{{ p.reliability }} / 10</td></tr>
-      <tr><th>Energy efficiency</th><td>{{ p.energy_efficiency }} / 10</td></tr>
-    </table>
-    <a class="btn btn-primary" href="{{ url_for('consult', category_id=p.category_id, preferred_brand=p.brand) }}">Get recommendations for {{ p.category_name }}</a>
-  </div></div></div>
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('products', category=p.category_id) }}">{{ p.category_name }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ p.name }}</li>
+  </ol>
+</nav>
+
+<div class="surface-card p-4 mb-4">
+  <div class="row g-4">
+    <!-- Gallery -->
+    <div class="col-lg-5">
+      <div class="detail-gallery-main mb-3">
+        <img id="detailMainImg" src="{{ img(p) }}" alt="{{ p.name }}">
+      </div>
+      {% if gallery|length > 1 %}
+      <div class="d-flex gap-2">
+        {% for g in gallery %}
+        <button type="button" class="gallery-thumb {{ 'active' if loop.first }}" data-src="{{ url_for('static', filename='images/' ~ g) }}" aria-label="Product image {{ loop.index }}">
+          <img src="{{ url_for('static', filename='images/' ~ g) }}" alt="{{ p.name }} view {{ loop.index }}">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Product Info & Actions -->
+    <div class="col-lg-7">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <span class="badge bg-primary-subtle text-primary mb-2">{{ p.brand }} · {{ p.category_name }}</span>
+          <h1 class="h3 fw-bold mb-2">{{ p.name }}</h1>
+        </div>
+        <form class="wish-toggle-form" action="{{ url_for('wishlist_toggle', pid=p.id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-secondary btn-sm wish-btn position-static {{ 'active' if p.id in wishlist_ids }}" title="Save to Wishlist">
+            <i class="bi {{ 'bi-heart-fill' if p.id in wishlist_ids else 'bi-heart' }}"></i>
+          </button>
+        </form>
+      </div>
+
+      <div class="rating-row mb-3">
+        <span class="rating-pill">{{ "%.1f"|format(p.rating|float) }} <i class="bi bi-star-fill" style="font-size:0.65rem"></i></span>
+        <span class="text-muted small">{{ p.review_count }} verified ratings</span>
+      </div>
+
+      {% set disc = p|discount_pct %}
+      <div class="p-3 bg-light rounded border mb-3">
+        <div class="d-flex align-items-baseline gap-3">
+          <span class="fs-2 fw-bold text-dark">{{ p.price|inr }}</span>
+          {% if disc > 0 %}
+            <span class="text-muted text-decoration-line-through">{{ p.mrp|inr }}</span>
+            <span class="badge bg-danger">{{ disc }}% OFF</span>
+          {% endif %}
+        </div>
+        <div class="small text-muted">Inclusive of all taxes · GST invoice available</div>
+      </div>
+
+      <div class="row g-2 mb-3 small">
+        <div class="col-sm-6">
+          <div class="p-2 border rounded">
+            <i class="bi bi-box-seam text-primary me-1"></i>
+            <strong>Availability:</strong>
+            {% if p.stock|int > 0 %}
+              <span class="text-success fw-semibold">In Stock ({{ p.stock }} units)</span>
+            {% else %}
+              <span class="text-danger fw-semibold">Out of Stock</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-2 border rounded">
+            <i class="bi bi-shield-check text-primary me-1"></i>
+            <strong>Warranty:</strong> {{ p.warranty_months }} months official warranty
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="p-2 border rounded">
+            <i class="bi bi-truck text-primary me-1"></i>
+            <strong>Delivery to PIN {{ delivery_pincode }}:</strong>
+            {{ 'FREE Express Delivery' if p.price|float >= 10000 else 'Standard Delivery (₹199, free above ₹10,000)' }} · Estimated 2–4 business days
+          </div>
+        </div>
+      </div>
+
+      <p class="mb-3">{{ p.description }}</p>
+
+      <!-- Add to Cart & Buy Now -->
+      <form action="{{ url_for('cart_add') }}" method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="product_id" value="{{ p.id }}">
+        <div class="input-group" style="width:120px">
+          <span class="input-group-text small">Qty</span>
+          <input type="number" name="quantity" class="form-control" value="1" min="1" max="20">
+        </div>
+        <button type="submit" class="btn btn-primary px-4" {{ 'disabled' if p.stock|int <= 0 }}>
+          <i class="bi bi-cart-plus me-1"></i>Add to Cart
+        </button>
+        <button type="submit" name="buy_now" value="1" class="btn btn-warning fw-semibold px-4" {{ 'disabled' if p.stock|int <= 0 }}>
+          <i class="bi bi-lightning-fill me-1"></i>Buy Now
+        </button>
+        <a href="{{ url_for('consult', category_id=p.category_id, preferred_brand=p.brand) }}" class="btn btn-outline-primary">
+          <i class="bi bi-sliders me-1"></i>Run AHP Match
+        </a>
+      </form>
+
+      <!-- Why This Product Is Recommended -->
+      <div class="p-3 border rounded" style="background:var(--accent-soft)">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <strong class="small text-primary"><i class="bi bi-stars me-1"></i>Why This Product Is Recommended (TOPSIS Match)</strong>
+          <span class="badge bg-primary">{{ (rec_insight.score * 100)|round(1) }}% Category Score</span>
+        </div>
+        {% if rec_insight.strengths %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for st in rec_insight.strengths %}
+              <span class="badge bg-white text-dark border">Strong {{ st.label }} ({{ st.pct }}%)</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <span class="small text-muted">Balanced option within the {{ p.category_name }} category.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detailed Specifications -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="surface-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Technical Specifications</h2>
+      <table class="table table-sm table-bordered mb-0">
+        <tbody>
+          <tr><th class="bg-light" style="width:38%">Brand</th><td>{{ p.brand }}</td></tr>
+          <tr><th class="bg-light">Category</th><td>{{ p.category_name }}</td></tr>
+          <tr><th class="bg-light">Key Specifications</th><td>{{ p.specs }}</td></tr>
+          <tr><th class="bg-light">Warranty</th><td>{{ p.warranty_months }} months</td></tr>
+          <tr><th class="bg-light">Performance Rating</th><td>{{ p.performance }} / 10</td></tr>
+          <tr><th class="bg-light">Reliability Rating</th><td>{{ p.reliability }} / 10</td></tr>
+          <tr><th class="bg-light">Energy Efficiency</th><td>{{ p.energy_efficiency }} / 10</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Customer Reviews -->
+  <div class="col-lg-6">
+    <div class="surface-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Customer Reviews</h2>
+      {% if session.user_id %}
+      <form action="{{ url_for('add_review', pid=p.id) }}" method="post" class="mb-3 pb-3 border-bottom">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-2 mb-2">
+          <div class="col-sm-4">
+            <select name="rating" class="form-select form-select-sm" aria-label="Rating">
+              <option value="5">5 ★ — Excellent</option>
+              <option value="4">4 ★ — Good</option>
+              <option value="3">3 ★ — Average</option>
+              <option value="2">2 ★ — Fair</option>
+              <option value="1">1 ★ — Poor</option>
+            </select>
+          </div>
+          <div class="col-sm-8">
+            <input type="text" name="comment" class="form-control form-control-sm" placeholder="Share your experience with this equipment..." required minlength="5">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Submit Review</button>
+      </form>
+      {% else %}
+        <p class="small text-muted mb-3"><a href="{{ url_for('login', next=url_for('product_detail', pid=p.id)) }}">Log in</a> to write a customer review.</p>
+      {% endif %}
+
+      {% if reviews %}
+        <div class="d-flex flex-column gap-2">
+          {% for rv in reviews %}
+          <div class="p-2 border rounded bg-light">
+            <div class="d-flex justify-content-between small">
+              <strong>{{ rv.reviewer_name }}</strong>
+              <span class="rating-pill">{{ rv.rating }} ★</span>
+            </div>
+            <p class="small mb-0 mt-1">{{ rv.comment }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">Aggregate demonstration rating: {{ "%.1f"|format(p.rating|float) }}/5 across {{ p.review_count }} ratings. Be the first to add a written review.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Similar Products -->
 {% if similar %}
-<h5 class="mb-3">Similar products</h5>
-<div class="row g-3">{% for s in similar %}{{ card(s, compare=False) }}{% endfor %}</div>
+<section class="mb-4">
+  <div class="section-header">
+    <h2 class="section-title">Similar Products in {{ p.category_name }}</h2>
+  </div>
+  <div class="row g-3">
+    {% for s in similar %}{{ card(s, compare=False) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Related Products -->
+{% if related %}
+<section>
+  <div class="section-header">
+    <h2 class="section-title">Related Office Equipment</h2>
+  </div>
+  <div class="row g-3">
+    {% for r in related %}{{ card(r, compare=False) }}{% endfor %}
+  </div>
+</section>
 {% endif %}
 {% endblock %}
