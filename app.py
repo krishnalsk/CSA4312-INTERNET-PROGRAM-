@@ -2,6 +2,7 @@ import io
 import math
 import os
 import secrets
+import threading
 from datetime import datetime
 from functools import wraps
 
@@ -30,14 +31,30 @@ PRODUCT_SQL = """SELECT p.*, c.name AS category_name, c.slug AS category_slug
                  FROM products p JOIN categories c ON p.category_id = c.id"""
 
 _db_initialized = False
+_db_lock = threading.Lock()
 
 
 @app.before_request
 def _ensure_db_ready():
     global _db_initialized
+    if request.endpoint == "health":
+        return
     if not _db_initialized:
+        with _db_lock:
+            if not _db_initialized:
+                init_db()
+                _db_initialized = True
+
+
+@app.route("/health")
+def health():
+    try:
         init_db()
-        _db_initialized = True
+        cats = len(query("SELECT id FROM categories"))
+        prods = len(query("SELECT id FROM products"))
+        return jsonify({"ok": True, "categories": cats, "products": prods})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": f"{type(exc).__name__}: {exc}"}), 500
 
 
 # ------------------------------------------------------------------ template filters & CSRF
