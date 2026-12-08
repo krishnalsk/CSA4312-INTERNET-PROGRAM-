@@ -3,6 +3,9 @@
 Change the settings below (or set environment variables) to match your MySQL server.
 """
 import os
+import re
+import sqlite3
+import tempfile
 import mysql.connector
 from werkzeug.security import generate_password_hash
 
@@ -13,9 +16,69 @@ DB_CONFIG = {
     "password": os.getenv("DB_PASSWORD", ""),
 }
 DB_NAME = os.getenv("DB_NAME", "office_equipment_db")
+_BACKEND = None
+
+
+def _sqlite_path():
+    custom = os.getenv("SQLITE_PATH")
+    if custom:
+        return custom
+    return os.path.join(tempfile.gettempdir(), f"{DB_NAME}.db")
+
+
+def _use_sqlite():
+    global _BACKEND
+    if _BACKEND is not None:
+        return _BACKEND == "sqlite"
+    engine = os.getenv("DB_ENGINE", "").lower()
+    if engine == "sqlite" or (os.getenv("VERCEL") and not os.getenv("DB_HOST")):
+        _BACKEND = "sqlite"
+        return True
+    try:
+        conn = mysql.connector.connect(connection_timeout=2, **DB_CONFIG)
+        conn.close()
+        _BACKEND = "mysql"
+        return False
+    except Exception:
+        _BACKEND = "sqlite"
+        return True
+
+
+def _translate_ddl(sql):
+    sql = sql.replace("INT AUTO_INCREMENT PRIMARY KEY", "INTEGER PRIMARY KEY AUTOINCREMENT")
+    sql = sql.replace("ENGINE=InnoDB", "")
+    sql = re.sub(r"UNIQUE KEY \w+ ", "UNIQUE ", sql)
+    sql = re.sub(r"DECIMAL\([^)]+\)", "REAL", sql)
+    sql = sql.replace("DOUBLE", "REAL")
+    sql = sql.replace("TINYINT(1)", "INTEGER").replace("TINYINT", "INTEGER")
+    return sql
+
+
+def _translate_sql(sql):
+    sql = sql.replace("%s", "?")
+    sql = sql.replace("INSERT IGNORE INTO", "INSERT OR IGNORE INTO")
+    sql = sql.replace("LEAST(", "MIN(").replace("GREATEST(", "MAX(")
+    sql = re.sub(
+        r"ON DUPLICATE KEY UPDATE\s+quantity\s*=\s*MIN\(20,\s*quantity\s*\+\s*VALUES\(quantity\)\)",
+        "ON CONFLICT(user_id, product_id) DO UPDATE SET quantity = MIN(20, cart_items.quantity + excluded.quantity)",
+        sql,
+        flags=re.IGNORECASE,
+    )
+    sql = re.sub(
+        r"ON DUPLICATE KEY UPDATE\s+quantity\s*=\s*quantity\s*\+\s*VALUES\(quantity\)",
+        "ON CONFLICT(user_id, product_id) DO UPDATE SET quantity = cart_items.quantity + excluded.quantity",
+        sql,
+        flags=re.IGNORECASE,
+    )
+    return sql
 
 
 def get_connection():
+    if _use_sqlite():
+        conn = sqlite3.connect(_sqlite_path())
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
     return mysql.connector.connect(database=DB_NAME, **DB_CONFIG)
 
 
@@ -24,14 +87,16 @@ def query(sql, params=None, one=False, commit=False):
     SELECT  -> list of dicts (or one dict when one=True)
     commit=True (INSERT/UPDATE/DELETE) -> returns the last inserted id
     """
+    is_sqlite = _use_sqlite()
     conn = get_connection()
-    cur = conn.cursor(dictionary=True)
+    cur = conn.cursor() if is_sqlite else conn.cursor(dictionary=True)
     try:
-        cur.execute(sql, params or ())
+        exec_sql = _translate_sql(sql) if is_sqlite else sql
+        cur.execute(exec_sql, params or ())
         if commit:
             conn.commit()
             return cur.lastrowid
-        rows = cur.fetchall()
+        rows = [dict(r) for r in cur.fetchall()] if is_sqlite else cur.fetchall()
         if one:
             return rows[0] if rows else None
         return rows
@@ -308,6 +373,12 @@ def _demo_metrics(idx, price, perf, rel):
 
 
 def _ensure_column(cur, table, column, definition):
+    if _use_sqlite():
+        cur.execute(f"PRAGMA table_info({table})")
+        cols = {row[1] for row in cur.fetchall()}
+        if column not in cols:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN {column} {_translate_ddl(definition)}")
+        return
     cur.execute(
         """SELECT COUNT(*) FROM information_schema.COLUMNS
            WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND COLUMN_NAME=%s""",
@@ -323,17 +394,19 @@ def _ensure_column(cur, table, column, definition):
 
 def init_db():
     """Create the database, tables, migrations and sample data (safe to run many times)."""
-    conn = mysql.connector.connect(**DB_CONFIG)
-    cur = conn.cursor()
-    cur.execute(f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}` CHARACTER SET utf8mb4")
-    conn.commit()
-    cur.close()
-    conn.close()
+    is_sqlite = _use_sqlite()
+    if not is_sqlite:
+        conn = mysql.connector.connect(**DB_CONFIG)
+        cur = conn.cursor()
+        cur.execute(f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}` CHARACTER SET utf8mb4")
+        conn.commit()
+        cur.close()
+        conn.close()
 
     conn = get_connection()
     cur = conn.cursor()
     for sql in TABLES:
-        cur.execute(sql)
+        cur.execute(_translate_ddl(sql) if is_sqlite else sql)
 
     # Non-breaking column migrations for existing databases
     _ensure_column(cur, "users", "phone", "VARCHAR(20) DEFAULT ''")
@@ -351,17 +424,13 @@ def init_db():
     existing_cats = {r[0] for r in cur.fetchall()}
     missing_cats = [c for c in CATEGORIES if c[0] not in existing_cats]
     if missing_cats:
-        cur.executemany(
-            "INSERT INTO categories (name, slug, icon, description) VALUES (%s,%s,%s,%s)",
-            missing_cats,
-        )
+        sql = "INSERT INTO categories (name, slug, icon, description) VALUES (%s,%s,%s,%s)"
+        cur.executemany(_translate_sql(sql) if is_sqlite else sql, missing_cats)
 
     cur.execute("SELECT COUNT(*) FROM admins")
     if cur.fetchone()[0] == 0:
-        cur.execute(
-            "INSERT INTO admins (username, password_hash) VALUES (%s,%s)",
-            ("admin", generate_password_hash("admin123")),
-        )
+        sql = "INSERT INTO admins (username, password_hash) VALUES (%s,%s)"
+        cur.execute(_translate_sql(sql) if is_sqlite else sql, ("admin", generate_password_hash("admin123")))
 
     cur.execute("SELECT name, image, mrp FROM products")
     existing = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
@@ -377,26 +446,26 @@ def init_db():
                 best, trend, p[4], p[9], p[5], p[6], p[7], p[8], product_image(p[0], p[1]),
             ))
     if rows:
-        cur.executemany(
-            """INSERT INTO products (category_id, name, brand, price, mrp, stock, rating,
-               review_count, is_bestseller, is_trending, specs, description,
-               performance, reliability, energy_efficiency, warranty_months, image)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            rows,
-        )
+        sql = """INSERT INTO products (category_id, name, brand, price, mrp, stock, rating,
+                 review_count, is_bestseller, is_trending, specs, description,
+                 performance, reliability, energy_efficiency, warranty_months, image)
+                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"""
+        cur.executemany(_translate_sql(sql) if is_sqlite else sql, rows)
 
     # Backfill demo metrics & images on existing rows that don't have mrp set yet
     for idx, p in enumerate(PRODUCTS):
         if p[1] in existing:
             img, mrp_val = existing[p[1]]
             if not img or img.endswith(".svg"):
-                cur.execute("UPDATE products SET image=%s WHERE name=%s", (product_image(p[0], p[1]), p[1]))
+                sql = "UPDATE products SET image=%s WHERE name=%s"
+                cur.execute(_translate_sql(sql) if is_sqlite else sql, (product_image(p[0], p[1]), p[1]))
             if mrp_val is None:
                 mrp, stock, rating, rev_cnt, best, trend = _demo_metrics(idx, p[3], p[5], p[6])
                 if mrp is not None:
+                    sql = """UPDATE products SET mrp=%s, stock=%s, rating=%s, review_count=%s,
+                             is_bestseller=%s, is_trending=%s WHERE name=%s"""
                     cur.execute(
-                        """UPDATE products SET mrp=%s, stock=%s, rating=%s, review_count=%s,
-                           is_bestseller=%s, is_trending=%s WHERE name=%s""",
+                        _translate_sql(sql) if is_sqlite else sql,
                         (mrp, stock, rating, rev_cnt, best, trend, p[1]),
                     )
 

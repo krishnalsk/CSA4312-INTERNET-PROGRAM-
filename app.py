@@ -29,6 +29,16 @@ ALLOWED_IMAGES = {"png", "jpg", "jpeg", "svg", "webp"}
 PRODUCT_SQL = """SELECT p.*, c.name AS category_name, c.slug AS category_slug
                  FROM products p JOIN categories c ON p.category_id = c.id"""
 
+_db_initialized = False
+
+
+@app.before_request
+def _ensure_db_ready():
+    global _db_initialized
+    if not _db_initialized:
+        init_db()
+        _db_initialized = True
+
 
 # ------------------------------------------------------------------ template filters & CSRF
 @app.template_filter("inr")
@@ -1087,4 +1097,4 @@ def admin_recommendations():
 if __name__ == "__main__":
     init_db()
     debug_mode = os.getenv("FLASK_DEBUG", "false").lower() == "true"
-    app.run(debug=debug_mode)
+    app.run(host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", "5000")), debug=debug_mode)
